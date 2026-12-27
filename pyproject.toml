@@ -1,7 +1,7 @@
 [project]
 name = "marketplace-brief"
 version = "0.1.0"
-description = "Утренняя сводка по магазину на маркетплейсе: правила на Python + формулировка через LLM + отправка в Telegram"
+description = "Утренняя сводка по магазину на маркетплейсе: правила на Python + LLM с проверкой цифр + Telegram"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -9,10 +9,18 @@ dependencies = [
     "python-dotenv>=1.0",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.0",
 ]
+
+[project.scripts]
+brief-bot = "brief_bot.main:main"
 
 [build-system]
 requires = ["hatchling"]
