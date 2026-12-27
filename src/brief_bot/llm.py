@@ -135,6 +135,7 @@ def generate_brief(
                 }
                 if is_local_ollama:
                     body["think"] = False
+                    body["reasoning_effort"] = "none"
                 resp = client.post(f"{base_url}/chat/completions", headers=headers, json=body)
                 resp.raise_for_status()
                 text = _clean_text(resp.json()["choices"][0]["message"]["content"])
