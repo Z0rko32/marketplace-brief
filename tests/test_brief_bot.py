@@ -126,6 +126,36 @@ def test_generate_brief_falls_back_when_llm_unavailable():
     assert any("ошибка LLM" in i for i in issues)
 
 
+def test_generate_brief_omits_ollama_think_field_for_cloud_api(monkeypatch):
+    rows = [
+        SalesRow(date(2026, 12, 15), "TEST-01", 10, 10000, 1000, 20),
+        SalesRow(date(2026, 12, 16), "TEST-01", 10, 10000, 2500, 10),
+    ]
+    report = analyze_sales(rows)
+    prompt_path = Path(__file__).resolve().parent.parent / "prompts" / "brief_system.txt"
+
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.openai.com/v1")
+    monkeypatch.setenv("LLM_API_KEY", "sk-test")
+    monkeypatch.setenv("LLM_MODEL", "gpt-4o-mini")
+
+    ok_resp = MagicMock()
+    ok_resp.json.return_value = {
+        "choices": [{"message": {"content": "🔴 Срочно: TEST-01 — высокий ДРР и мало остатка → снизить ставки."}}]
+    }
+
+    with patch("brief_bot.llm.httpx.Client") as mock_client:
+        post_mock = mock_client.return_value.__enter__.return_value.post
+        post_mock.return_value = ok_resp
+        text, used_fallback, issues = generate_brief(report, prompt_path=prompt_path, use_llm=True)
+
+    assert used_fallback is False
+    assert issues == []
+    assert "TEST-01" in text
+    sent_json = post_mock.call_args.kwargs["json"]
+    assert "think" not in sent_json
+    assert sent_json["model"] == "gpt-4o-mini"
+
+
 def test_sqlite_log_run_persists(tmp_path: Path):
     import sqlite3
 

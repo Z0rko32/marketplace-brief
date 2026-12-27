@@ -95,8 +95,9 @@ def generate_brief(
 
     base_url = os.getenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1").rstrip("/")
     api_key = os.getenv("LLM_API_KEY", "ollama")
-    model = os.getenv("LLM_MODEL", "huihui_ai/qwen3.5-abliterated:9b")
+    model = os.getenv("LLM_MODEL", "qwen2.5:7b")
     timeout = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
+    is_local_ollama = "localhost" in base_url or "127.0.0.1" in base_url
 
     system_prompt = load_system_prompt(prompt_path)
     payload_data = {
@@ -127,13 +128,13 @@ def generate_brief(
     try:
         with httpx.Client(timeout=timeout) as client:
             for attempt in range(2):
-                body = {
+                body: dict = {
                     "model": model,
                     "temperature": 0.2,
-                    "think": False,
-                    "reasoning_effort": "none",
                     "messages": messages,
                 }
+                if is_local_ollama:
+                    body["think"] = False
                 resp = client.post(f"{base_url}/chat/completions", headers=headers, json=body)
                 resp.raise_for_status()
                 text = _clean_text(resp.json()["choices"][0]["message"]["content"])
